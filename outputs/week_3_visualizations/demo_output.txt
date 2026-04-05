@@ -1,0 +1,227 @@
+========================================================================
+  Week 3: Scaling Laws, Tokenization & Inference
+  From-scratch implementations in NumPy
+========================================================================
+
+========================================================================
+  1. POWER-LAW SCALING
+========================================================================
+
+  Parameter count -> Loss (power law y = a*x^{-alpha})
+    N = 1.00e+06  →  L = 349945.167028
+    N = 1.00e+07  →  L = 293764.965196
+    N = 1.00e+08  →  L = 246603.933723
+    N = 1.00e+09  →  L = 207014.134879
+    N = 1.00e+10  →  L = 173780.082875
+    N = 1.00e+11  →  L = 145881.426028
+    N = 1.00e+12  →  L = 122461.619927
+
+  Fitted back: a = 1.0000e+06, alpha = 0.076000
+
+========================================================================
+  2. KAPLAN vs CHINCHILLA SCALING LAWS
+========================================================================
+
+        Params        Tokens      Kaplan    Chinchilla
+  --------------------------------------------------
+      1.00e+08      2.00e+09      2.9362        3.4859
+      6.31e+08      1.26e+10      2.5274        2.7138
+      3.98e+09      7.96e+10      2.1808        2.2754
+      2.51e+10      5.02e+11      1.8854        2.0257
+      1.58e+11      3.17e+12      1.6324        1.8830
+      1.00e+12      2.00e+13      1.4150        1.8013
+
+========================================================================
+  3. COMPUTE-OPTIMAL ALLOCATION (CHINCHILLA)
+========================================================================
+
+    Budget (FLOPs)            N*            D*      Loss     D/N
+  ----------------------------------------------------------
+          1.00e+18      1.01e+07      1.66e+10    3.9458  1647.0
+          1.00e+20      8.05e+07      2.07e+11    2.8023  2571.8
+          1.00e+22      6.44e+08      2.59e+12    2.2384  4016.0
+          1.00e+24      5.16e+09      3.23e+13    1.9604  6271.0
+
+========================================================================
+  4. EMERGENT ABILITIES
+========================================================================
+
+    log₁₀(FLOPs)            Arithmetic      Chain-of-thought       Code generation  Multi-step reasoning
+  ----------------------------------------------------------------------------------------------------
+            18.0                0.0001                0.0000                0.0000                0.0001
+            20.5                0.1824                0.0067                0.0025                0.0025
+            23.0                0.9975                0.7773                0.2689                0.0953
+            25.5                1.0000                0.9994                0.9820                0.8176
+            28.0                1.0000                1.0000                0.9999                0.9948
+
+  → Abilities appear as sharp phase transitions
+
+========================================================================
+  5. BYTE PAIR ENCODING (BPE)
+========================================================================
+
+  Corpus (135 chars, 25 words)
+  Trained with 15 merges, vocab size = 27
+
+  Merge history:
+    #0: 'w' + 'e' → 'we'
+    #1: 's' + 't' → 'st'
+    #2: 'st' + '</w>' → 'st</w>'
+    #3: 'l' + 'o' → 'lo'
+    #4: 'we' + 'st</w>' → 'west</w>'
+    #5: 't' + 'h' → 'th'
+    #6: 'th' + 'e' → 'the'
+    #7: 'the' + '</w>' → 'the</w>'
+    #8: 'n' + 'e' → 'ne'
+    #9: 'ne' + 'west</w>' → 'newest</w>'
+
+  Encode: 'low lower newest widest' → [8, 11, 14, 24, 4, 1, 2, 19]
+  Decode: [8, 11, 14, 24, 4, 1, 2, 19] → 'low lower newest widest'
+
+  Vocab stats:
+    Size: 27
+    Mean symbol length: 3.22
+    Max symbol length: 10
+    Compression ratio: 3.55 chars/token
+
+========================================================================
+  6. TOKENIZER FAMILY COMPARISON
+========================================================================
+
+  Text: Transformers compress repeated subwords efficiently.
+    BPE                  count= 21  chars/token= 2.48
+    Byte-level BPE       count= 13  chars/token= 4.00
+    SentencePiece-like   count= 18  chars/token= 2.89
+    WordPiece-like       count= 18  chars/token= 2.89
+
+  Text: RAG systems need accurate token budgeting across providers.
+    BPE                  count= 47  chars/token= 1.26
+    Byte-level BPE       count= 17  chars/token= 3.47
+    SentencePiece-like   count= 20  chars/token= 2.95
+    WordPiece-like       count= 18  chars/token= 3.28
+
+
+========================================================================
+  7. DECODING STRATEGIES
+========================================================================
+
+  Greedy:  [np.int64(30), np.int64(7), np.int64(39), np.int64(12), np.int64(48), np.int64(23), np.int64(24), np.int64(25), np.int64(27), np.int64(29)] ... (17 unique)
+
+  Temperature effect on a single step:
+    T=0.1: 1 unique tokens in 100 samples
+    T=0.5: 8 unique tokens in 100 samples
+    T=1.0: 29 unique tokens in 100 samples
+    T=2.0: 36 unique tokens in 100 samples
+    T=5.0: 41 unique tokens in 100 samples
+
+  Strategy comparison:
+    Strategy                Log-Prob   Unique
+    ----------------------------------------
+    greedy                    -23.90       17
+    temperature=0.8           -30.86       16
+    top_k=10                  -36.91       18
+    top_p=0.9                 -41.24       18
+
+========================================================================
+  8. BEAM SEARCH
+========================================================================
+
+  Beam width: 3, max steps: 5, vocab: 10
+  Top 3 hypotheses:
+    #1: tokens=[2, 2, 1, 2, 5], log_prob=-5.6381
+    #2: tokens=[2, 2, 1, 2, 8], log_prob=-6.2267
+    #3: tokens=[2, 2, 1, 4, 8], log_prob=-6.3976
+
+========================================================================
+  9. MIXTURE OF EXPERTS (MoE)
+========================================================================
+
+  Config: 8 experts, top-2, d_model=32, d_ff=64
+  Input: (50, 32)
+  Output: (50, 32)
+  Auxiliary loss: 1.029644
+
+  Expert utilization:
+    Expert 0: 0.190 ███████████████████
+    Expert 1: 0.130 █████████████
+    Expert 2: 0.130 █████████████
+    Expert 3: 0.120 ████████████
+    Expert 4: 0.150 ███████████████
+    Expert 5: 0.090 █████████
+    Expert 6: 0.100 ██████████
+    Expert 7: 0.090 █████████
+  Ideal (uniform): 0.125
+  Max/min ratio: 2.11
+
+========================================================================
+  10. SPECULATIVE DECODING
+========================================================================
+
+  Draft length: 5
+  Accepted: 0/5
+  Expected acceptance rate: 0.7473
+
+  Speedup estimates (cost_ratio=0.1):
+     alpha       K=3       K=5       K=8      K=12
+    --------------------------------------
+      0.50      1.44      1.31      1.11      0.91
+      0.70      1.95      1.96      1.78      1.50
+      0.80      2.27      2.46      2.40      2.15
+      0.90      2.65      3.12      3.40      3.39
+      0.95      2.85      3.53      4.11      4.42
+
+  → Higher acceptance rate and longer drafts increase speedup
+    → But speedup plateaus because draft overhead also grows
+
+========================================================================
+  11. INFERENCE LATENCY & COST PROFILING
+========================================================================
+
+  Local decoding micro-benchmarks:
+    Strategy        Mean ms     P95 ms        Tok/s
+    ------------------------------------------------
+    greedy           0.0036     0.0037    8989724.5
+    temperature      0.4360     0.4548      73393.4
+    top-k            0.5445     0.6042      58769.3
+    top-p            0.9742     1.0553      32847.7
+
+  Estimated provider benchmark (1500 prompt / 400 output):
+    Model                   TTFT ms      Tok/s  End-to-end ms       Cost
+    --------------------------------------------------------------------------
+    gpt-4o-mini               982.0     2694.3         1130.5 $  0.00047
+    claude-haiku-3-5          982.0     2694.3         1130.5 $  0.00280
+    gemini-2.0-flash         4109.3      431.1         5037.2 $  0.00031
+    llama3.3:70b             5474.3      307.9         6773.3 $  0.00000
+
+========================================================================
+  12. CONTINUOUS BATCHING
+========================================================================
+
+  Serial serving vs continuous batching:
+    Mean latency:   290.38 ms  ->   204.58 ms
+    Throughput:     964.91 tok/s ->  1513.07 tok/s
+    Mean batch size observed: 2.00
+
+========================================================================
+  13. VISUALIZATION ARTIFACTS
+========================================================================
+
+  Generated 7 visualization artifacts:
+    - scaling_laws.png
+    Saved: outputs/week_3_visualizations/scaling_laws.png
+    - emergent_abilities.png
+    Saved: outputs/week_3_visualizations/emergent_abilities.png
+    - bpe_vocab_growth.png
+    Saved: outputs/week_3_visualizations/bpe_vocab_growth.png
+    - decoding_comparison.png
+    Saved: outputs/week_3_visualizations/decoding_comparison.png
+    - temperature_effect.png
+    Saved: outputs/week_3_visualizations/temperature_effect.png
+    - expert_utilization.png
+    Saved: outputs/week_3_visualizations/expert_utilization.png
+    - speculative_speedup.png
+    Saved: outputs/week_3_visualizations/speculative_speedup.png
+
+========================================================================
+  Week 3 demo complete.
+========================================================================

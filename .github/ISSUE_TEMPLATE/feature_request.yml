@@ -1,0 +1,30 @@
+name: Feature request
+description: Propose a substantive improvement to code, curriculum, tooling, or documentation
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What gap exists today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the concrete implementation or repo improvement.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: Explain the benefit to students, maintainers, or code quality.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification plan
+      description: How should this be tested or reviewed?
