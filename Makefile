@@ -1,4 +1,4 @@
-SHELL := /bin/zsh
+SHELL ?= /bin/bash
 
 PYTHON ?= .venv/bin/python
 PIP := $(PYTHON) -m pip
