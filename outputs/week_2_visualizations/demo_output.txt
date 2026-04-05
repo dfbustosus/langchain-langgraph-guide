@@ -1,0 +1,208 @@
+========================================================================
+  WEEK 2: PRE-TRAINING, ALIGNMENT & THE LLM TRAINING PIPELINE
+========================================================================
+
+========================================================================
+  1. CROSS-ENTROPY LOSS & PERPLEXITY
+========================================================================
+
+  Perfect prediction: loss = -0.00000000, PPL = 1.0000
+  Uniform prediction: loss = 3.9120, PPL = 50.00
+  Expected (log 50): loss = 3.9120, PPL = 50.00
+  Random logits:      loss = 3.9495, PPL = 51.91
+  Log-probs shape: (10,), mean: -3.9495
+
+========================================================================
+  2. LEARNING-RATE SCHEDULE (WARMUP + COSINE DECAY)
+========================================================================
+
+  Step      0: lr = 0.00e+00
+  Step   1000: lr = 1.50e-04
+  Step   2000: lr = 3.00e-04
+  Step  10000: lr = 2.95e-04
+  Step  50000: lr = 1.60e-04
+  Step  99999: lr = 1.00e-05
+
+========================================================================
+  3. COMPUTE ESTIMATION & CHINCHILLA SCALING
+========================================================================
+
+  Budget: 1e22 FLOPs
+  Chinchilla-optimal N: 9.13e+09 params
+  Chinchilla-optimal D: 1.83e+11 tokens
+  Tokens-per-param ratio: 20
+
+  Model              Params   Tokens        FLOPs    GPU-hrs  Over-trained?
+  ----------------------------------------------------------------------
+  GPT-3               175B    0.3T     3.15e+23    701,122             no
+  Chinchilla           70B    1.4T     5.88e+23  1,308,761             no
+  LLaMA-2 70B          70B    2.0T     8.40e+23  1,869,658            YES
+  LLaMA-3 70B          70B   15.0T     6.30e+24 14,022,436            YES
+  Mistral 7B            7B    8.0T     3.36e+23    747,863            YES
+
+========================================================================
+  4. SUPERVISED FINE-TUNING (SFT)
+========================================================================
+
+  Batch input shape:   (2, 5)
+  Batch target shape:  (2, 5)
+  Supervised tokens:   5
+  Random model SFT loss:      3.6760
+  Random model token accuracy:   0.00%
+
+  Synthetic instruction-following training:
+    Initial loss:     3.4620
+    Final loss:       1.1044
+    Initial accuracy: 14.84%
+    Final accuracy:   100.00%
+
+========================================================================
+  5. REWARD MODEL & BRADLEY-TERRY
+========================================================================
+
+  Bradley-Terry P(chosen > rejected):
+    r_w - r_l = -2.0 → P = 0.1192
+    r_w - r_l = -1.0 → P = 0.2689
+    r_w - r_l = +0.0 → P = 0.5000
+    r_w - r_l = +1.0 → P = 0.7311
+    r_w - r_l = +2.0 → P = 0.8808
+
+  Reward model training:
+    Initial loss: 1.6016
+    Final loss:   0.2461
+    Accuracy on training data: 88.00%
+
+========================================================================
+  6. REWARD HACKING
+========================================================================
+
+  Proxy reward at start:    0.0764
+  Proxy reward at end:      5.0764
+  True quality at start:    0.0792
+  True quality at end:      2.0277
+  True quality peaks at pressure = 4.49
+  → Over-optimization degrades true quality
+
+========================================================================
+  7. RLHF: KL DIVERGENCE & PPO
+========================================================================
+
+  KL(peaked || uniform) = 0.2662
+  KL(uniform || peaked) = 0.3090
+  → KL is not symmetric
+
+  PPO clipped objective (ε=0.2): 0.047326
+
+  RLHF step simulation:
+    Mean raw reward:  0.5131
+    Mean KL:          -1.0267
+    Mean RLHF reward: 0.6158
+    PPO objective:    0.000000
+
+========================================================================
+  8. KL PENALTY TRADE-OFF (β SWEEP)
+========================================================================
+
+       β    RLHF Reward    Mean KL
+  --------------------------------
+    0.00         0.9831     5.8744
+    0.01         0.9243     5.8744
+    0.05         0.6894     5.8744
+    0.10         0.3956     5.8744
+    0.20        -0.1918     5.8744
+    0.50        -1.9541     5.8744
+    1.00        -4.8913     5.8744
+    2.00       -10.7657     5.8744
+
+========================================================================
+  9. DIRECT PREFERENCE OPTIMIZATION (DPO)
+========================================================================
+
+  DPO loss at various margins (β=0.1):
+    δ = -5.0 → loss = 0.974077
+    δ = -2.0 → loss = 0.798139
+    δ = +0.0 → loss = 0.693147
+    δ = +2.0 → loss = 0.598139
+    δ = +5.0 → loss = 0.474077
+
+  DPO training simulation (200 pairs, 50 steps):
+    Initial loss:     0.6931
+    Final loss:       0.6913
+    Initial accuracy: 50.50%
+    Final accuracy:   70.00%
+
+  DPO-RLHF equivalence test:
+    Ranking agreement: 1.0000
+    (1.0 = perfect agreement under optimal policy)
+
+========================================================================
+  10. CONSTITUTIONAL AI
+========================================================================
+
+  Initial response scores:
+        helpfulness: -0.4134
+       harmlessness: +0.0082
+            honesty: +0.1317
+
+  After 5 rounds of critique-revision:
+        helpfulness: +0.8550
+       harmlessness: +0.7479
+            honesty: +0.6027
+
+  Rounds with revision: 3/5
+
+========================================================================
+  11. RLAIF: AI-GENERATED PREFERENCES
+========================================================================
+
+  Generated 20 preferences using 'helpfulness' principle
+  Mean margin:   1.0073
+  Median margin: 0.7263
+  Max margin:    2.2938
+
+========================================================================
+  12. ALIGNMENT METHOD COMPARISON
+========================================================================
+
+  Method                        helpfulness    harmlessness         honesty
+  ----------------------------------------------------------------------
+  unaligned                         -0.1693          0.0407          0.0941
+  single_principle_rlhf              0.8307          0.1405         -0.1706
+  constitutional_ai                  0.3276          0.5664          0.4895
+
+========================================================================
+  13. VISUALIZATION ARTIFACTS
+========================================================================
+
+  Generated 7 visualization artifacts:
+    - training_curves.png
+    Saved: outputs/week_2_visualizations/training_curves.png
+    - lr_schedule.png
+    Saved: outputs/week_2_visualizations/lr_schedule.png
+    - reward_distribution.png
+    Saved: outputs/week_2_visualizations/reward_distribution.png
+    - dpo_loss_landscape.png
+    Saved: outputs/week_2_visualizations/dpo_loss_landscape.png
+    - alignment_comparison.png
+    Saved: outputs/week_2_visualizations/alignment_comparison.png
+    - reward_hacking.png
+    Saved: outputs/week_2_visualizations/reward_hacking.png
+    - kl_penalty_tradeoff.png
+    Saved: outputs/week_2_visualizations/kl_penalty_tradeoff.png
+
+========================================================================
+  DEMONSTRATION COMPLETE
+========================================================================
+
+  Week 2 Key Takeaways:
+  1. Pre-training minimizes cross-entropy → predicts next token
+  2. SFT masks the loss to response tokens, teaching instruction following
+  3. Perplexity = exp(loss): intuitive measure of model uncertainty
+  4. Chinchilla: compute-optimal training balances model size and data
+  5. Reward modelling uses Bradley-Terry: P(w>l) = sigma(r_w - r_l)
+  6. RLHF = maximize reward - β·KL(π || π_ref)
+  7. Over-optimizing a proxy reward causes reward hacking
+  8. DPO eliminates the explicit reward model via a closed-form trick
+  9. Constitutional AI uses principles for multi-objective alignment
+  10. RLAIF generates preference data from AI judgment, not humans
+
