@@ -1,0 +1,131 @@
+
+============================================================
+  Week 4: The Modern LLM Landscape & Provider APIs
+============================================================
+
+============================================================
+  1. Model Registry & Cost Estimation
+============================================================
+
+Registered models: 12
+
+  GPT-4o                    ctx=   128,000 $  0.007500/req [OPENAI]
+  GPT-4o mini               ctx=   128,000 $  0.000450/req [OPENAI]
+  o3 (reasoning)            ctx=   200,000 $  0.030000/req [OPENAI]
+  o1                        ctx=   200,000 $  0.045000/req [OPENAI]
+  Claude Sonnet 4           ctx=   200,000 $  0.010500/req [ANTHROPIC]
+  Claude 3.5 Haiku          ctx=   200,000 $  0.002800/req [ANTHROPIC]
+  Gemini 2.0 Flash          ctx= 1,000,000 $  0.000300/req [GOOGLE]
+  Gemini 1.5 Pro            ctx= 2,000,000 $  0.003750/req [GOOGLE]
+  Llama 3.3 70B             ctx=   128,000 $  0.000000/req [OLLAMA_LOCAL]
+  Mistral Large             ctx=   128,000 $  0.005000/req [MISTRAL]
+  DeepSeek-R1               ctx=   128,000 $  0.001645/req [DEEPSEEK]
+  Qwen 2.5 72B              ctx=   128,000 $  0.000000/req [QWEN]
+
+  GPT-4o vs Claude Sonnet 4 (2K in / 1K out):
+    Cost ratio: 0.71x
+    GPT-4o: $0.015000  Claude: $0.021000
+
+  Cheapest model with tools+vision: Gemini 2.0 Flash
+
+============================================================
+  2. Message Protocol & Serialisation
+============================================================
+
+  Messages: 4
+  Estimated tokens: 41
+
+  OpenAI format (first message):
+    {
+    "role": "system",
+    "content": "You are a helpful assistant."
+}...
+
+  Anthropic system prompt: 'You are a helpful assistant.'
+  Anthropic messages count: 3
+
+  Truncated to 30 tokens: 3 messages
+
+============================================================
+  3. Retry Strategy Analysis
+============================================================
+
+  Expected total wait (5 attempts, base=1s, cap=60s):
+
+    NONE           :    31.00s
+    FULL           :    15.50s
+    EQUAL          :    23.25s
+    DECORRELATED   :    34.56s
+
+  Monte Carlo comparison (10,000 simulations):
+
+    Strategy            Mean      Std      P50      P95      P99
+    -------------------------------------------------------
+    none               31.00     0.00    31.00    31.00    31.00
+    full               15.53     5.37    15.50    24.36    26.61
+    equal              23.28     2.66    23.28    27.59    28.73
+    decorrelated       33.07    22.99    25.57    82.73   106.25
+
+============================================================
+  4. Token Estimation & Cost Tracking
+============================================================
+
+  Sample: The Transformer architecture uses scaled dot-product attenti...
+  Characters: 237, Words: 32
+  Char estimate:     60 tokens
+  Word estimate:     42 tokens
+  Ensemble estimate: 51 tokens
+
+  After 5 requests (GPT-4o, 500in/200out each):
+    Total cost: $0.016250
+    Budget remaining: $0.083750
+    Avg per request: $0.003250
+
+  Monthly projection (100 req/day, GPT-4o):
+    Per request: $0.007500
+    Daily: $0.7500
+    Monthly: $22.5000
+
+============================================================
+  5. SSE Stream Parsing & Assembly
+============================================================
+
+  Parsed 5 SSE events
+
+  Assembled text: 'Hello world!'
+  Complete: True
+
+============================================================
+  6. Provider Client (FakeTransport)
+============================================================
+
+  Provider: OpenAI (FakeTransport)
+  Response: 'Paris is the capital of France.'
+  Finish reason: stop
+  Tokens: 25 in / 8 out
+  Cost: $0.000142
+
+  Sent to: https://api.openai.com/v1/chat/completions
+  Model: gpt-4o
+  Messages: 2
+
+============================================================
+  7. Visualization Artifacts
+============================================================
+
+  Generated 5 visualization artifacts:
+    - cost_comparison.png
+    Saved: outputs/week_4_visualizations/cost_comparison.png
+    - context_windows.png
+    Saved: outputs/week_4_visualizations/context_windows.png
+    - retry_distributions.png
+    Saved: outputs/week_4_visualizations/retry_distributions.png
+    - cost_breakdown.png
+    Saved: outputs/week_4_visualizations/cost_breakdown.png
+    - capability_matrix.png
+    Saved: outputs/week_4_visualizations/capability_matrix.png
+
+============================================================
+  Demo complete.
+============================================================
+
